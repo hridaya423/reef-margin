@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 import urllib.request
 from pathlib import Path
@@ -7,7 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
 
-API = "https://hridayahoney--reef-response-api-web.us-east.modal.run"
+API = os.environ.get("REEF_API", "https://hridayahoney--reef-response-api-web.us-east.modal.run")
 ROOT = Path(__file__).resolve().parents[1]
 XLSX = ROOT / "data" / "restoration" / "raw" / "Database+-+BostromEinarsson+et+al+2019.xlsx"
 OUT = ROOT / "web" / "public" / "data" / "projects.json"

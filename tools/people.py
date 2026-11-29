@@ -1,5 +1,6 @@
 import base64
 import json
+import os
 import time
 import urllib.request
 import zipfile
@@ -9,7 +10,7 @@ import numpy as np
 import rasterio
 from rasterio.windows import Window
 
-API = "https://hridayahoney--reef-response-api-web.us-east.modal.run"
+API = os.environ.get("REEF_API", "https://hridayahoney--reef-response-api-web.us-east.modal.run")
 URL = (
     "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/"
     "GHS_POP_E2020_GLOBE_R2023A_4326_30ss/V1-0/GHS_POP_E2020_GLOBE_R2023A_4326_30ss_V1_0.zip"

@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 import urllib.request
 from pathlib import Path
@@ -8,7 +9,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.stats import rankdata
 
-API = "https://hridayahoney--reef-response-api-web.us-east.modal.run"
+API = os.environ.get("REEF_API", "https://hridayahoney--reef-response-api-web.us-east.modal.run")
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "pressures"
 OUT = ROOT / "web" / "public" / "data" / "pressure.json"

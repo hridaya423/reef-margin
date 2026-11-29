@@ -45,12 +45,12 @@ Run `tools/mermaid_check.py` to reproduce the MERMAID numbers.
 
 ## Quickstart
 
-Run the web app against the public API:
+The web app needs the API. Our hosted copy is switched off, so deploy your own first (see [Model pipeline](#model-pipeline)). `modal deploy reef_app.py` prints its URL. Then:
 
 ```sh
 cd web
 npm install
-echo "VITE_API_URL=https://hridayahoney--reef-response-api-web.us-east.modal.run" > .env.local
+echo "VITE_API_URL=<your API URL>" > .env.local
 npm run dev
 ```
 
@@ -87,7 +87,7 @@ The pipeline needs a Modal account. A full run takes several hours of cloud comp
 
 ### Static data
 
-The site also loads files from `web/public/data/`. With the API deployed, rebuild them with:
+The site also loads files from `web/public/data/`. They are committed, so this step is only needed to refresh them. With the API deployed, set `REEF_API` to its URL and run:
 
 ```sh
 uv run --with geopandas --with pyogrio --with scipy python tools/pressure.py
