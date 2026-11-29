@@ -157,3 +157,8 @@ Outlier persistence (sites with DHW>=4 in both periods): 24 sites, rho 0.31 (p 0
 ## Correlation figures (21 Nov)
 - design/figures/correlation-{light,dark}.png: Spearman heatmap of 13 signals on the 2,771 unseen 2016-2020 surveys. Against diver-seen bleaching: Coralytics .53, NOAA survey day .47, NOAA 90-day peak .37.
 - design/figures/drivers-{light,dark}.png: same first column as ranked bars. Built by tools/figures.py (run with `uv run --with matplotlib --with pandas --with pyarrow --with scikit-learn`).
+
+## Rebuild from scratch audit (29 Nov)
+- The Modal app `reef-response` is stopped (live API returns 404 "invalid function call"). Volume `reef-data` still holds serve/ (models, layer, years, surveys), so `modal deploy reef_app.py` restores it without retraining. Last deploy: v1, 21 Nov 16:25, same code as commit 6619be9.
+- Added tools/pressure.py and tools/projects.py. They had only been run inline before. Both reproduce the committed web/public/data files byte for byte (checked against serve/layer.json from the volume; pass a local layer path as the first argument when the API is down).
+- README pipeline now lists extract, frames_all, years_all, the optional transformer pipeline and the static data scripts.

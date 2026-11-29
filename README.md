@@ -70,13 +70,33 @@ Set `SKETCHFAB_TOKEN` to also fetch the Sketchfab scans. The script needs `uv` a
 
 ```sh
 modal run reef_app.py --stage prep
+modal run reef_app.py --stage extract
 modal run reef_app.py --stage features
 modal run reef_app.py --stage trees
 modal run reef_app.py --stage export
+modal run reef_app.py::frames_all
+modal run reef_app.py::years_all
 modal deploy reef_app.py
 ```
 
+`prep` downloads the bleaching surveys and the temperature climatology. `extract` downloads 40 years of daily NOAA heat at every reef cell. `frames_all` and `years_all` build the yearly bleaching map and the warming scenarios behind `/years`. Everything lands on the Modal volume `reef-data`.
+
+The transformer comparison is optional: `modal run reef_app.py --stage pipeline` pretrains, fine-tunes and writes the results. It needs L40S GPUs for several hours.
+
 The pipeline needs a Modal account. A full run takes several hours of cloud compute.
+
+### Static data
+
+The site also loads files from `web/public/data/`. With the API deployed, rebuild them with:
+
+```sh
+uv run --with geopandas --with pyogrio --with scipy python tools/pressure.py
+uv run --with pandas --with openpyxl --with scipy python tools/projects.py
+uv run --with numpy --with rasterio python tools/people.py
+python3 tools/fetch_impact.py && uv run --with numpy --with pandas --with requests --with scipy python tools/impact.py
+```
+
+`pressure.py` and `projects.py` read the WCS pressures and the restoration database committed under `data/`.
 
 ## Data
 
