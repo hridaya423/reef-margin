@@ -1,6 +1,6 @@
 import NumberFlow from "@number-flow/react";
 import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { getDepth, getHabitat, getLayer, getReef, getYears, type Depth, type Habitat, type Reef, type Survey, type Years } from "./api";
+import { getDepth, getHabitatArea, getLayer, getSurveys, getYears, type Depth, type Habitat, type Reef, type Survey, type Years } from "./api";
 import { ATLANTIC, PACIFIC, ReefScene, type Mix, type Taxon } from "./ReefScene";
 import { bleachYears, decadeCount, gainNeeded, HOLD_MAX, type ReefYear, reefHistory, triageYears, type Triage } from "./model";
 import { ReefMap, VERDICT_COLOR, type Project } from "./ReefMap";
@@ -86,8 +86,7 @@ const MIX_PARTS: { k: keyof Mix; label: string; color: string }[] = [
   { k: "seagrass", label: "Seagrass", color: "#5f8a45" },
 ];
 
-function mixOf(h: Habitat): Mix | null {
-  const a = h.area_km2;
+function mixOf(a: Habitat["area_km2"]): Mix | null {
   const m = { coral: a["Coral/Algae"] ?? 0, rock: a.Rock ?? 0, rubble: a.Rubble ?? 0, sand: (a.Sand ?? 0) + (a["Microalgal Mats"] ?? 0), seagrass: a.Seagrass ?? 0 };
   const total = m.coral + m.rock + m.rubble + m.sand + m.seagrass;
   if (total < 0.05) return null;
@@ -154,16 +153,16 @@ export function Story() {
     if (!data || sel === null) return;
     const ctl = new AbortController();
     const r = data.reefs[sel];
-    const timer = window.setTimeout(() => ctl.abort(), 12000);
-    getHabitat(r.lat, r.lon, ctl.signal)
+    const timer = window.setTimeout(() => ctl.abort(), 30000);
+    getHabitatArea(r.lat, r.lon, ctl.signal)
       .then((h) => setHabitat({ i: sel, mix: mixOf(h) }))
       .catch(() => setHabitat({ i: sel, mix: null }))
       .finally(() => window.clearTimeout(timer));
-    getDepth(r.lat, r.lon, ctl.signal)
+    getDepth(sel)
       .then((d) => setDepth({ i: sel, d }))
       .catch(() => setDepth({ i: sel, d: { source: null } }));
-    getReef(sel, 0, null, ctl.signal)
-      .then((d) => setSurveys({ i: sel, s: d.surveys }))
+    getSurveys(sel)
+      .then((s) => setSurveys({ i: sel, s }))
       .catch(() => !ctl.signal.aborted && setSurveys({ i: sel, s: null }));
     return () => ctl.abort();
   }, [data, sel]);

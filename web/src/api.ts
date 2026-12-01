@@ -70,7 +70,23 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-export const getLayer = (signal?: AbortSignal) => call<Layer>("/layer", { signal });
+const DATA = `${import.meta.env.BASE_URL}data/`;
+
+async function file<T>(name: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(`${DATA}${name}`, { signal });
+  if (!res.ok) throw new Error(`Could not load ${name} (${res.status})`);
+  return (await res.json()) as T;
+}
+
+const once = <T>(name: string) => {
+  let p: Promise<T> | null = null;
+  return () => (p ??= file<T>(name).catch((e) => { p = null; throw e; }));
+};
+
+export const getLayer = (signal?: AbortSignal) => file<Layer>("layer.json", signal);
+
+const allSurveys = once<Record<string, Survey[]>>("surveys.json");
+export const getSurveys = async (i: number) => (await allSurveys())[i] ?? [];
 
 export const getReef = (i: number, warming: number, date: string | null, signal?: AbortSignal) =>
   call<ReefDetail>(`/reef/${i}?warming=${warming}${date ? `&date=${date}` : ""}`, { signal });
@@ -82,6 +98,27 @@ export type Habitat = GeoJSON.FeatureCollection<GeoJSON.Geometry, { c: HabitatCl
 };
 
 export const getHabitat = (lat: number, lon: number, signal?: AbortSignal) => call<Habitat>(`/habitat?lat=${lat}&lon=${lon}`, { signal });
+
+const ACA = "https://allencoralatlas.org/geoserver/wfs";
+
+export async function getHabitatArea(lat: number, lon: number, signal?: AbortSignal): Promise<Habitat["area_km2"]> {
+  const q = new URLSearchParams({
+    service: "WFS",
+    version: "2.0.0",
+    request: "GetFeature",
+    typeNames: "coral-atlas:benthic_data_verbose",
+    outputFormat: "application/json",
+    propertyName: "class_name,area_sqkm",
+    bbox: `${lon - 0.07},${lat - 0.06},${lon + 0.07},${lat + 0.06},EPSG:4326`,
+    count: "60000",
+  });
+  const res = await fetch(`${ACA}?${q}`, { signal });
+  if (!res.ok) throw new Error(`Allen Coral Atlas returned ${res.status}`);
+  const fc = (await res.json()) as { features: { properties: { class_name: HabitatClass; area_sqkm: number } }[] };
+  const area: Habitat["area_km2"] = {};
+  for (const { properties: p } of fc.features) area[p.class_name] = (area[p.class_name] ?? 0) + p.area_sqkm;
+  return area;
+}
 
 export type Replay = { date: string; i: number[]; risk: number[]; dhw: number[] };
 
@@ -98,11 +135,12 @@ export const postImpact = (q: ImpactQuery, signal?: AbortSignal) =>
 export type Years = { years: number[]; n: number; scale: number; ann: Uint8Array; shifts: number[]; window: [number, number]; counts: Uint8Array };
 
 export async function getYears(signal?: AbortSignal): Promise<Years> {
-  const raw = await call<{ years: number[]; n: number; scale: number; ann: string; shifts: number[]; window: [number, number]; counts: string }>("/years", { signal });
+  const raw = await file<{ years: number[]; n: number; scale: number; ann: string; shifts: number[]; window: [number, number]; counts: string }>("years.json", signal);
   const bytes = (b64: string) => Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
   return { ...raw, ann: bytes(raw.ann), counts: bytes(raw.counts) };
 }
 
 export type Depth = { source: string | null; citation?: string; res_m?: number; on_coral?: boolean; median?: number; p10?: number; p90?: number; n?: number };
 
-export const getDepth = (lat: number, lon: number, signal?: AbortSignal) => call<Depth>(`/depth?lat=${lat}&lon=${lon}`, { signal });
+const allDepth = once<Record<string, Depth>>("depth.json");
+export const getDepth = async (i: number): Promise<Depth> => (await allDepth())[i] ?? { source: null };

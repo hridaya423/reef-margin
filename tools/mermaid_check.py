@@ -9,7 +9,6 @@ import statsmodels.formula.api as smf
 from scipy.spatial import cKDTree
 from sklearn.metrics import roc_auc_score
 
-API = os.environ.get("REEF_API", "https://hridayahoney--reef-response-api-web.us-east.modal.run")
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 RAW = os.path.join(ROOT, "data/mermaid/summarysampleevents.json")
 UA = {"User-Agent": "coralytics/0.1 (research prototype)"}
@@ -43,8 +42,8 @@ def rows(events):
 
 
 def main():
-    reefs = requests.get(f"{API}/layer", timeout=120).json()["reefs"]
-    y = requests.get(f"{API}/years", timeout=120).json()
+    reefs = json.load(open(os.path.join(ROOT, "web/public/data/layer.json")))["reefs"]
+    y = json.load(open(os.path.join(ROOT, "web/public/data/years.json")))
     ann = np.frombuffer(base64.b64decode(y["ann"]), np.uint8).reshape(-1, y["n"]) / y["scale"]
     years = np.array(y["years"])
     pressure = json.load(open(os.path.join(ROOT, "web/public/data/pressure.json")))

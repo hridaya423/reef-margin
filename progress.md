@@ -162,3 +162,16 @@ Outlier persistence (sites with DHW>=4 in both periods): 24 sites, rho 0.31 (p 0
 - The Modal app `reef-response` is stopped (live API returns 404 "invalid function call"). Volume `reef-data` still holds serve/ (models, layer, years, surveys), so `modal deploy reef_app.py` restores it without retraining. Last deploy: v1, 21 Nov 16:25, same code as commit 6619be9.
 - Added tools/pressure.py and tools/projects.py. They had only been run inline before. Both reproduce the committed web/public/data files byte for byte (checked against serve/layer.json from the volume; pass a local layer path as the first argument when the API is down).
 - README pipeline now lists extract, frames_all, years_all, the optional transformer pipeline and the static data scripts.
+
+## Static site, no API (1 Dec)
+
+Done:
+- The main site (Story view) needs no API. `web/src/api.ts` loads `layer.json`, `years.json`, `surveys.json` and `depth.json` from `web/public/data/`. The habitat mix comes straight from the Allen Coral Atlas WFS (CORS open, about 6 to 11 s, timeout raised to 30 s).
+- `tools/export_static.py` copies layer and years from the volume and turns `surveys.parquet` into `surveys.json` (3,801 reefs).
+- `tools/depth.py` precomputes depth for every reef with `reef_app.reef_depth` (about 55 min, 8 processes): 5,611 of 18,445 reefs have depth (GBR 2,789, Digital Earth Pacific 2,015, NOAA 804). It skips the ACA coral mask: 8 to 10 parallel ACA queries made ACA return 502s, so depth is the whole 0.03° window ("across this reef"), not coral-only. `reef_app.GBR_DIR` makes the GBR folder configurable.
+- Data tools (`pressure`, `projects`, `people`, `impact`, `mermaid_check`) read the committed `layer.json`/`years.json`, not the API. Pressure and projects outputs are byte-identical. `mermaid_check` reproduces 0.84 AUROC, -1.91 and +3.21.
+- Verified headless with modal.run blocked: map, scan, verdict, surveys table and habitat mix all load.
+
+Remaining:
+- Optional: coral-only depth (ACA mask) for nicer ranges, fetched slowly (1 query at a time) so ACA is not overloaded.
+- The `#classic` view still calls the API for reef curves, outfall impact and time frames.

@@ -1154,6 +1154,7 @@ depth_cache = modal.Dict.from_name("reef-depth", create_if_missing=True)
 UA = {"User-Agent": "reef-margin/0.1 (research prototype)"}
 NOAA_DEM = "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer"
 DEP_STAC = "https://stac.digitalearthpacific.org/search"
+GBR_DIR = "/data/bathy/gbr"
 GBR_ZIP = "https://files.ausseabed.gov.au/survey/Great%20Barrier%20Reef%20Bathymetry%202020%2030m.zip"
 
 
@@ -1242,7 +1243,7 @@ def depth_gbr(lat, lon, pts, h=0.03):
     if not (-29 <= lat <= -10 and 142 <= lon <= 156):
         return None
     vals = []
-    for path in sorted(glob.glob("/data/bathy/gbr/*.tif")):
+    for path in sorted(glob.glob(f"{GBR_DIR}/*.tif")):
         with rasterio.open(path) as ds:
             l, b, r, t = transform_bounds(ds.crs, "EPSG:4326", *ds.bounds)
             if l <= lon <= r and b <= lat <= t:

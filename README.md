@@ -45,16 +45,15 @@ Run `tools/mermaid_check.py` to reproduce the MERMAID numbers.
 
 ## Quickstart
 
-The web app needs the API. Our hosted copy is switched off, so deploy your own first (see [Model pipeline](#model-pipeline)). `modal deploy reef_app.py` prints its URL. Then:
+The site is static. Every file it loads is in `web/public/data/`, and the habitat map comes straight from the Allen Coral Atlas.
 
 ```sh
 cd web
 npm install
-echo "VITE_API_URL=<your API URL>" > .env.local
 npm run dev
 ```
 
-Open the URL that Vite prints. The map, rankings and reef panels load from the API.
+Open the URL that Vite prints. To publish, deploy `web/dist` after `npm run build` to any static host.
 
 The 3D scans are not in git (about 300 MB). Rebuild them into `web/public/scans/`:
 
@@ -79,15 +78,23 @@ modal run reef_app.py::years_all
 modal deploy reef_app.py
 ```
 
-`prep` downloads the bleaching surveys and the temperature climatology. `extract` downloads 40 years of daily NOAA heat at every reef cell. `frames_all` and `years_all` build the yearly bleaching map and the warming scenarios behind `/years`. Everything lands on the Modal volume `reef-data`.
+`prep` downloads the bleaching surveys and the temperature climatology. `extract` downloads 40 years of daily NOAA heat at every reef cell. `frames_all` and `years_all` build the yearly bleaching map and the warming scenarios. Everything lands on the Modal volume `reef-data`.
 
 The transformer comparison is optional: `modal run reef_app.py --stage pipeline` pretrains, fine-tunes and writes the results. It needs L40S GPUs for several hours.
 
-The pipeline needs a Modal account. A full run takes several hours of cloud compute.
+The pipeline needs a Modal account. A full run takes several hours of cloud compute. `modal deploy reef_app.py` serves the model as an API; only the older `#classic` view needs it, for live reef curves and the outfall tool (set `VITE_API_URL`).
 
 ### Static data
 
-The site also loads files from `web/public/data/`. They are committed, so this step is only needed to refresh them. With the API deployed, set `REEF_API` to its URL and run:
+The site's data files are committed, so this step is only needed after retraining. Export the model outputs from the volume:
+
+```sh
+mkdir -p serve
+for f in layer.json years.json surveys.parquet serve.npz; do modal volume get reef-data serve/$f serve/$f; done
+uv run --with numpy --with pandas --with pyarrow python tools/export_static.py serve
+```
+
+Then rebuild the files that join other datasets to the reefs:
 
 ```sh
 uv run --with geopandas --with pyogrio --with scipy python tools/pressure.py
@@ -97,6 +104,12 @@ python3 tools/fetch_impact.py && uv run --with numpy --with pandas --with reques
 ```
 
 `pressure.py` and `projects.py` read the WCS pressures and the restoration database committed under `data/`.
+
+Reef depth needs the Great Barrier Reef depth model (`modal run reef_app.py::fetch_gbr_bathy`, then `modal volume get reef-data bathy/gbr gbr`). It queries NOAA and Digital Earth Pacific for every reef and takes about an hour:
+
+```sh
+uv run --with modal --with rasterio --with shapely --with numpy --with requests python tools/depth.py serve/layer.json gbr depth.jsonl
+```
 
 ## Data
 

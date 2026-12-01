@@ -1,6 +1,5 @@
 import base64
 import json
-import os
 import time
 import urllib.request
 import zipfile
@@ -10,7 +9,6 @@ import numpy as np
 import rasterio
 from rasterio.windows import Window
 
-API = os.environ.get("REEF_API", "https://hridayahoney--reef-response-api-web.us-east.modal.run")
 URL = (
     "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/"
     "GHS_POP_E2020_GLOBE_R2023A_4326_30ss/V1-0/GHS_POP_E2020_GLOBE_R2023A_4326_30ss_V1_0.zip"
@@ -24,8 +22,8 @@ ZIP = DATA / URL.rsplit("/", 1)[1]
 TIF = DATA / (ZIP.stem + ".tif")
 
 
-def get_json(path):
-    with urllib.request.urlopen(API + path, timeout=120) as r:
+def get_json(name):
+    with open(Path(__file__).resolve().parents[1] / "web/public/data" / name) as r:
         return json.load(r)
 
 
@@ -98,14 +96,14 @@ def triage(counts, shifts):
 def main():
     t0 = time.time()
     fetch_raster()
-    reefs = get_json("/layer")["reefs"]
+    reefs = get_json("layer.json")["reefs"]
     reefs.sort(key=lambda r: r["i"])
     assert [r["i"] for r in reefs] == list(range(len(reefs)))
     lats = np.array([r["lat"] for r in reefs])
     lons = np.array([r["lon"] for r in reefs])
     n = len(reefs)
 
-    yrs = get_json("/years")
+    yrs = get_json("years.json")
     shifts = yrs["shifts"]
     counts = np.frombuffer(base64.b64decode(yrs["counts"]), dtype=np.uint8)
     assert counts.size == len(shifts) * yrs["n"] and yrs["n"] == n

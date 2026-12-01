@@ -1,7 +1,4 @@
 import json
-import os
-import sys
-import urllib.request
 from pathlib import Path
 
 import geopandas as gpd
@@ -9,7 +6,6 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.stats import rankdata
 
-API = os.environ.get("REEF_API", "https://hridayahoney--reef-response-api-web.us-east.modal.run")
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "pressures"
 OUT = ROOT / "web" / "public" / "data" / "pressure.json"
@@ -23,11 +19,7 @@ def percentile(v, ok):
 
 
 def main():
-    if len(sys.argv) > 1:
-        reefs = json.loads(Path(sys.argv[1]).read_text())["reefs"]
-    else:
-        with urllib.request.urlopen(API + "/layer", timeout=120) as r:
-            reefs = json.load(r)["reefs"]
+    reefs = json.loads((ROOT / "web/public/data/layer.json").read_text())["reefs"]
     g = gpd.read_file(DATA / "allreefs_WGS84.gpkg")
     c = g.geometry.centroid
     dist, ix = cKDTree(np.c_[c.y.values, c.x.values]).query([[r["lat"], r["lon"]] for r in reefs])

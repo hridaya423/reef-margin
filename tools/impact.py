@@ -4,10 +4,8 @@ import os
 
 import numpy as np
 import pandas as pd
-import requests
 from scipy.spatial import cKDTree
 
-API = os.environ.get("REEF_API", "https://hridayahoney--reef-response-api-web.us-east.modal.run")
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 SRC = os.path.join(ROOT, "data/impact/tnc_mow")
 RADIUS_KM = 25
@@ -25,8 +23,8 @@ def near(tree, centres):
 
 
 def main():
-    reefs = requests.get(f"{API}/layer", timeout=120).json()["reefs"]
-    y = requests.get(f"{API}/years", timeout=120).json()
+    reefs = json.load(open(os.path.join(ROOT, "web/public/data/layer.json")))["reefs"]
+    y = json.load(open(os.path.join(ROOT, "web/public/data/years.json")))
     counts = np.frombuffer(base64.b64decode(y["counts"]), np.uint8).reshape(len(y["shifts"]), y["n"])
     s = {v: k for k, v in enumerate(y["shifts"])}
     centres = unit(np.array([r["lat"] for r in reefs]), np.array([r["lon"] for r in reefs]))
